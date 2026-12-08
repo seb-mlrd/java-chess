@@ -34,7 +34,7 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = "fr.tonpseudo.chess.App"
+    mainClass = "fr.seb.chess.App"
 }
 
 tasks.named<Test>("test") {

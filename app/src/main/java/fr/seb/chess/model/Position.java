@@ -1,5 +1,7 @@
 package fr.seb.chess.model;
 
+import java.util.Optional;
+
 public record Position(int file, int rank) {
     
     // constructeur "compact" : sert à valider les données
@@ -23,5 +25,14 @@ public record Position(int file, int rank) {
         char rankChar = notation.charAt(1);
 
         return new Position(fileChar - 'a', rankChar - '1');
+    }
+
+    public Optional<Position> offset(int fileDelta, int rankDelta) {
+        int newFile = file + fileDelta;
+        int newRank = rank + rankDelta;
+        if (newFile < 0 || newFile > 7 || newRank < 0 || newRank > 7) {
+            return Optional.empty();
+        }
+        return Optional.of(new Position(newFile, newRank));
     }
 }

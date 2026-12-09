@@ -3,12 +3,14 @@
  */
 package fr.seb.chess;
 
+import fr.seb.chess.model.Board;
+import fr.seb.chess.ui.ConsoleRenderer;
+
 public class App {
-    public String getGreeting() {
-        return "Hello World!";
-    }
 
     public static void main(String[] args) {
-        System.out.println(new App().getGreeting());
+        Board board = Board.initial();
+        ConsoleRenderer renderer = new ConsoleRenderer();
+        System.out.println(renderer.render(board));
     }
 }

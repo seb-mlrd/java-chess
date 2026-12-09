@@ -1,0 +1,51 @@
+package fr.seb.chess.model;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+public class Board {
+    
+    private final Map<Position, Piece> pieces = new HashMap<>();
+
+    public Optional<Piece> pieceAt(Position position) {
+        return Optional.ofNullable(pieces.get(position));
+    }
+
+    public void place(Piece piece, Position position) {
+        pieces.put(position, piece);
+    }
+
+    public void remove(Position position) {
+        pieces.remove(position);
+    }
+
+    public int pieceCount() {
+        return pieces.size();
+    }
+
+    private void placeBackRank(Color color, int rank) {
+        place(new Rook(color), new Position(0, rank));
+        place(new Knight(color), new Position(1, rank));
+        place(new Bishop(color), new Position(2, rank));
+        place(new Queen(color), new Position(3, rank));
+        place(new King(color), new Position(4, rank));
+        place(new Bishop(color), new Position(5, rank));
+        place(new Knight(color), new Position(6, rank));
+        place(new Rook(color), new Position(7, rank));
+        
+    }
+
+    public static Board initial() {
+        var board = new Board();
+
+        for (int file = 0; file < 8; file++) {
+            board.place(new Pawn(Color.WHITE), new Position(file, 1));
+            board.place(new Pawn(Color.BLACK), new Position(file, 6));
+        }
+
+        board.placeBackRank(Color.WHITE, 0);
+        board.placeBackRank(Color.BLACK, 7);
+
+        return board;
+    }
+}

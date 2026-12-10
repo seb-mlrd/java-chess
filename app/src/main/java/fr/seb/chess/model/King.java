@@ -4,8 +4,10 @@ import java.util.List;
 
 public record King(Color color) implements Piece {
     
+    private static final int[][] DIRECTIONS = { {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1} };
+
     @Override
     public List<Move> pseudoLegalMoves(Board board, Position from) {
-        return List.of(); // TODO
+        return StepMoves.to(board, from, color(), DIRECTIONS);
     }
 }

@@ -4,8 +4,10 @@ import java.util.List;
 
 public record Bishop(Color color) implements Piece {
     
+    private static final int[][] DIRECTIONS = { {1, 1}, {-1, 1}, {1, -1}, {-1, -1} };
+
     @Override
     public List<Move> pseudoLegalMoves(Board board, Position from) {
-        return List.of(); // TODO
+        return SlidingMoves.along(board, from, color(), DIRECTIONS);
     }
 }

@@ -6,7 +6,7 @@ import fr.seb.chess.ui.ConsoleRenderer;
 
 import static  org.junit.jupiter.api.Assertions.*;
 
-public class BoardTest {
+class BoardTest {
 
     private final Board board = Board.initial();
 

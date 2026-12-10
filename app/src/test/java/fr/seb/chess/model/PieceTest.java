@@ -3,7 +3,7 @@ package fr.seb.chess.model;
 import org.junit.jupiter.api.Test;
 import static  org.junit.jupiter.api.Assertions.*;
 
-public class PieceTest {
+class PieceTest {
     
     @Test
     void whiteKingSymbolIsUpperCase() {

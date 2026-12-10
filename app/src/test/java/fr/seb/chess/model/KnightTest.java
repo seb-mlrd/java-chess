@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-public class KnightTest {
+class KnightTest {
     
     private static Move move(String from, String to) {
         return new Move(Position.of(from), Position.of(to));

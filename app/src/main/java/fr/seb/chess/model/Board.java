@@ -48,4 +48,10 @@ public class Board {
 
         return board;
     }
+
+    public void move(Move move) {
+        Piece piece = pieceAt(move.from()).orElseThrow();
+        remove(move.from());
+        place(piece, move.to());
+    }
 }

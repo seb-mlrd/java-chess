@@ -1,0 +1,50 @@
+package fr.seb.chess.model;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class Game {
+
+    private final Board board;
+    private final List<Move> history = new ArrayList<>();
+    private Color currentTurn = Color.WHITE;
+    
+    public Game() {
+        this(Board.initial());
+    }
+
+    public Game(Board board) {
+        this.board = board;
+    }
+
+    public Board board() {
+        return board;
+    }
+
+    public Color currentTurn() {
+        return currentTurn;
+    }
+
+    public List<Move> history() {
+        return  history;
+    }
+
+    public void play(Move move) {
+        Piece piece = board.pieceAt(move.from())
+                .orElseThrow(() -> new IllegalMoveException("Aucune pièce en " + move.from()));
+
+        if (piece.color() != currentTurn) {
+            throw new IllegalMoveException("Ce n'est pas ton tour");
+        }
+
+        if (!piece.pseudoLegalMoves(board, move.from()).contains(move)) {
+            throw new IllegalMoveException("Coup invalide : " + move);
+        }
+
+        board.move(move);
+        history.add(move);
+        currentTurn = currentTurn.opposite();
+    }
+
+}

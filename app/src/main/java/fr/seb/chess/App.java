@@ -3,14 +3,10 @@
  */
 package fr.seb.chess;
 
-import fr.seb.chess.model.Board;
-import fr.seb.chess.ui.ConsoleRenderer;
+import fr.seb.chess.ui.ConsoleGame;
 
 public class App {
-
     public static void main(String[] args) {
-        Board board = Board.initial();
-        ConsoleRenderer renderer = new ConsoleRenderer();
-        System.out.println(renderer.render(board));
+        new ConsoleGame().run();
     }
 }

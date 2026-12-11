@@ -1,0 +1,40 @@
+package fr.seb.chess.ui;
+
+import fr.seb.chess.model.Color;
+import fr.seb.chess.model.Game;
+import fr.seb.chess.model.IllegalMoveException;
+import fr.seb.chess.model.Move;
+
+import java.util.Scanner;
+
+public class ConsoleGame {
+
+    private final Game game = new Game();
+    private final ConsoleRenderer renderer = new ConsoleRenderer();
+    private final Scanner scanner = new Scanner(System.in);
+
+    public void run() {
+        System.out.println("Tape un coup (ex : e2e4) ou 'quit' pour quitter.");
+
+        while (true) {
+            System.out.println();
+            System.out.println(renderer.render(game.board()));
+            System.out.print("Trait aux " + (game.currentTurn() == Color.WHITE ? "blancs" : "noirs") + " > ");
+
+            if (!scanner.hasNextLine()) {
+                break;
+            }
+            String input = scanner.nextLine().trim();
+
+            if (input.equals("quit")) {
+                break;
+            }
+
+            try {
+                game.play(Move.of(input));
+            } catch (IllegalArgumentException | IllegalMoveException e) {
+                System.out.println("Erreur : " + e.getMessage());
+            }
+        }
+    }
+}

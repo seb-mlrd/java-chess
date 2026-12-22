@@ -45,4 +45,70 @@ class BoardTest {
             """;
         assertEquals(expected, new ConsoleRenderer().render(Board.initial()));
     }
+
+    @Test
+    void noKingIsInCheckAtStart() {
+        assertFalse(board.isInCheck(Color.WHITE));
+        assertFalse(board.isInCheck(Color.BLACK));
+    }
+
+    @Test
+    void whiteKingIsInCheckByRookOnSameFile() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Rook(Color.BLACK), Position.of("e8"));
+
+        assertTrue(testBoard.isInCheck(Color.WHITE));
+    }
+
+    @Test
+    void pieceInBetweenBlocksTheCheck() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Pawn(Color.WHITE), Position.of("e2"));
+        testBoard.place(new Rook(Color.BLACK), Position.of("e8"));
+
+        assertFalse(testBoard.isInCheck(Color.WHITE));
+    }
+
+    @Test
+    void whiteKingIsInCheckByKnight() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Knight(Color.BLACK), Position.of("f3"));
+
+        assertTrue(testBoard.isInCheck(Color.WHITE));
+    }
+
+    @Test
+    void whiteKingIsInCheckByBlackPawnDiagonally() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Pawn(Color.BLACK), Position.of("d2"));
+
+        assertTrue(testBoard.isInCheck(Color.WHITE));
+    }
+
+    @Test
+    void pawnDirectlyInFrontDoesNotGiveCheck() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Pawn(Color.BLACK), Position.of("e2"));
+
+        assertFalse(testBoard.isInCheck(Color.WHITE));
+    }
+
+    @Test
+    void blackKingIsInCheckByBishop() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+        testBoard.place(new Bishop(Color.WHITE), Position.of("b5"));
+
+        assertTrue(testBoard.isInCheck(Color.BLACK));
+    }
+
+    @Test
+    void kingPositionThrowsWhenNoKingOnBoard() {
+        assertThrows(IllegalStateException.class, () -> new Board().kingPosition(Color.WHITE));
+    }
 }

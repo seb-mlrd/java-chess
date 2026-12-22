@@ -3,6 +3,7 @@ package fr.seb.chess.model;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+
 public class Board {
     
     private final Map<Position, Piece> pieces = new HashMap<>();
@@ -53,5 +54,35 @@ public class Board {
         Piece piece = pieceAt(move.from()).orElseThrow();
         remove(move.from());
         place(piece, move.to());
+    }
+
+    public boolean isAttacked(Position target, Color byColor) {
+        for (Map.Entry<Position, Piece> entry : pieces.entrySet()) {
+            Position position = entry.getKey();
+            Piece piece = entry.getValue();
+
+            if (piece.color() == byColor
+                    && piece.pseudoLegalMoves(this, position).stream()
+                            .anyMatch(move -> move.to().equals(target))) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    public Position kingPosition(Color color) {
+        for (Map.Entry<Position, Piece> entry : pieces.entrySet()) {
+            if (entry.getValue() instanceof King king && king.color() == color) {
+                return entry.getKey();
+            }
+        }
+        throw new IllegalStateException("Aucun roi " + color + " sur le plateau");
+    }
+
+    public boolean isInCheck(Color color) {
+        if (isAttacked(kingPosition(color), color.opposite())) {
+            return true;
+        }
+        return false;
     }
 }

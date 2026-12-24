@@ -1,12 +1,25 @@
 package fr.seb.chess.model;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 public class Board {
-    
+
     private final Map<Position, Piece> pieces = new HashMap<>();
+
+    public Board() {
+    }
+
+    private Board(Board other) {
+        this.pieces.putAll(other.pieces);
+    }
+
+    public Board copy() {
+        return new Board(this);
+    }
 
     public Optional<Piece> pieceAt(Position position) {
         return Optional.ofNullable(pieces.get(position));
@@ -84,5 +97,18 @@ public class Board {
             return true;
         }
         return false;
+    }
+
+    public List<Move> pseudoLegalMoves(Color color) {
+        List<Move> moves = new ArrayList<>();
+        for (Map.Entry<Position, Piece> entry : pieces.entrySet()) {
+            Position position = entry.getKey();
+            Piece piece = entry.getValue();
+
+            if(piece.color() != color) {
+                moves.addAll(piece.pseudoLegalMoves(this, position));
+            }
+        }
+        return moves;
     }
 }

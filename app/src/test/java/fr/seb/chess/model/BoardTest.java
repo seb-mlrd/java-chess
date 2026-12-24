@@ -111,4 +111,13 @@ class BoardTest {
     void kingPositionThrowsWhenNoKingOnBoard() {
         assertThrows(IllegalStateException.class, () -> new Board().kingPosition(Color.WHITE));
     }
+
+    @Test
+    void copyIsIndependentFromOriginal() {
+        Board copy = board.copy();
+        copy.move(Move.of("e2e4"));
+
+        assertTrue(board.pieceAt(Position.of("e2")).isPresent());
+        assertTrue(board.pieceAt(Position.of("e4")).isEmpty());
+    }
 }

@@ -2,7 +2,6 @@ package fr.seb.chess.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 public class Game {
 
@@ -42,9 +41,31 @@ public class Game {
             throw new IllegalMoveException("Coup invalide : " + move);
         }
 
+        if (leavesKingInCheck(move)) {
+            throw new IllegalMoveException("Ce coup laisserait ton roi en échec");
+        }
+
         board.move(move);
         history.add(move);
         currentTurn = currentTurn.opposite();
+    }
+
+    private boolean leavesKingInCheck(Move move) {
+        Board simulation = board.copy();
+        simulation.move(move);
+        return simulation.isInCheck(currentTurn);
+    }
+
+    public List<Move> legalMoves() {
+        List<Move> legalMoves = new ArrayList<>();
+
+        for (Move move : board.pseudoLegalMoves(currentTurn)) {
+            if (!leavesKingInCheck(move)) {
+                legalMoves.add(move);
+            }
+        }
+
+        return legalMoves;
     }
 
 }

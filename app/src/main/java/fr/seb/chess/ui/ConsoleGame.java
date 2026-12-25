@@ -30,6 +30,19 @@ public class ConsoleGame {
                 break;
             }
 
+            switch (game.status()) {
+                case CHECK -> System.out.println("Échec !");
+                case CHECKMATE -> {
+                    System.out.println("Échec et mat ! Victoire des " + game.currentTurn().opposite());
+                    return;
+                }
+                case STALEMATE -> {
+                    System.out.println("Pat ! Partie nulle.");
+                    return;
+                }
+                case IN_PROGRESS -> { }
+            }
+
             try {
                 game.play(Move.of(input));
             } catch (IllegalArgumentException | IllegalMoveException e) {

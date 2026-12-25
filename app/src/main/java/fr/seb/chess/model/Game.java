@@ -30,6 +30,10 @@ public class Game {
     }
 
     public void play(Move move) {
+        if (status().isOver()) {
+            throw new IllegalMoveException("La partie est terminée");
+        }
+
         Piece piece = board.pieceAt(move.from())
                 .orElseThrow(() -> new IllegalMoveException("Aucune pièce en " + move.from()));
 
@@ -68,4 +72,13 @@ public class Game {
         return legalMoves;
     }
 
+    public GameStatus status() {
+        boolean inCheck = board.isInCheck(currentTurn);
+        boolean hasMoves = !legalMoves().isEmpty();
+
+        if (!hasMoves) {
+            return inCheck ? GameStatus.CHECKMATE : GameStatus.STALEMATE;
+        }
+        return inCheck ? GameStatus.CHECK : GameStatus.IN_PROGRESS;
+    }
 }

@@ -137,4 +137,77 @@ class GameTest {
         assertTrue(game.board().pieceAt(Position.of("e2")).isPresent());
         assertEquals(Color.WHITE, game.currentTurn());
     }
+
+    @Test
+    void gameIsInProgressAtStart() {
+        assertEquals(GameStatus.IN_PROGRESS, new Game().status());
+    }
+
+    @Test
+    void foolsMateIsCheckmate() {
+        Game game = new Game();
+        game.play(move("f2", "f3"));
+        game.play(move("e7", "e5"));
+        game.play(move("g2", "g4"));
+        game.play(move("d8", "h4"));
+
+        assertEquals(GameStatus.CHECKMATE, game.status());
+    }
+
+    @Test
+    void noMoveIsAllowedAfterCheckmate() {
+        Game game = new Game();
+        game.play(move("f2", "f3"));
+        game.play(move("e7", "e5"));
+        game.play(move("g2", "g4"));
+        game.play(move("d8", "h4"));
+
+        assertThrows(IllegalMoveException.class, () -> game.play(move("a2", "a3")));
+    }
+
+    @Test
+    void kingAttackedWithEscapeIsCheck() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("e1"));
+        board.place(new Pawn(Color.WHITE), Position.of("a2"));
+        board.place(new Rook(Color.BLACK), Position.of("e8"));
+        board.place(new King(Color.BLACK), Position.of("h8"));
+
+        assertEquals(GameStatus.CHECK, new Game(board).status());
+    }
+
+    @Test
+    void kingWithNoMoveAndNotInCheckIsStalemate() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("h1"));
+        board.place(new Queen(Color.BLACK), Position.of("g3"));
+        board.place(new King(Color.BLACK), Position.of("f2"));
+
+        assertEquals(GameStatus.STALEMATE, new Game(board).status());
+    }
+
+    @Test
+    void noMoveIsAllowedAfterStalemate() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("h1"));
+        board.place(new Queen(Color.BLACK), Position.of("g3"));
+        board.place(new King(Color.BLACK), Position.of("f2"));
+        Game game = new Game(board);
+
+        assertThrows(IllegalMoveException.class, () -> game.play(move("h1", "g1")));
+    }
+
+    @Test
+    void checkmateIsNotDeclaredWhenAPieceCanBlock() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("e1"));
+        board.place(new Pawn(Color.WHITE), Position.of("d2"));
+        board.place(new Pawn(Color.WHITE), Position.of("f2"));
+        board.place(new Knight(Color.WHITE), Position.of("c3"));
+        board.place(new Rook(Color.BLACK), Position.of("e8"));
+        board.place(new Rook(Color.BLACK), Position.of("a1"));
+        board.place(new King(Color.BLACK), Position.of("h8"));
+
+        assertEquals(GameStatus.CHECK, new Game(board).status());
+    }
 }

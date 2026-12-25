@@ -210,4 +210,27 @@ class GameTest {
 
         assertEquals(GameStatus.CHECK, new Game(board).status());
     }
+
+    @Test
+    void promotionWithoutChoiceIsRefused() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("a1"));
+        board.place(new Pawn(Color.WHITE), Position.of("e7"));
+        board.place(new King(Color.BLACK), Position.of("h5"));
+        Game game = new Game(board);
+
+        assertThrows(IllegalMoveException.class, () -> game.play(Move.of("e7e8")));
+    }
+
+    @Test
+    void underPromotionToKnightIsAllowed() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("a1"));
+        board.place(new Pawn(Color.WHITE), Position.of("e7"));
+        board.place(new King(Color.BLACK), Position.of("h5"));
+        Game game = new Game(board);
+
+        game.play(Move.of("e7e8n"));
+        assertEquals(new Knight(Color.WHITE), game.board().pieceAt(Position.of("e8")).orElseThrow());
+    }
 }

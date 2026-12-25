@@ -66,7 +66,12 @@ public class Board {
     public void move(Move move) {
         Piece piece = pieceAt(move.from()).orElseThrow();
         remove(move.from());
-        place(piece, move.to());
+
+        Piece placed = move.isPromotion()
+            ? move.promotion().create(piece.color())
+            : piece;
+
+        place(placed, move.to());
     }
 
     public boolean isAttacked(Position target, Color byColor) {

@@ -6,21 +6,32 @@ import java.util.Optional;
 
 public record Pawn(Color color) implements Piece {
 
+    private void addMove(List<Move> moves, Position from, Position to) {
+        int lastRank = color() == Color.WHITE ? 7 : 0;
+
+        if (to.rank() == lastRank) {
+            for (Promotion promotion : Promotion.values()) {
+                moves.add(new Move(from, to, promotion));
+            }
+        } else {
+            moves.add(new Move(from, to));
+        }
+    }
+
     @Override
     public List<Move> pseudoLegalMoves(Board board, Position from) {
         List<Move> moves = new ArrayList<>();
         int direction = color().forward();
         int startRank = color() == Color.WHITE ? 1 : 6;
-        
+
         // Avance d'une case (seulement si la case est vide)
         Optional<Position> oneStep = from.offset(0, direction);
         if (oneStep.isPresent() && board.pieceAt(oneStep.get()).isEmpty()) {
-            
             Position firstStep = oneStep.get();
-            moves.add(new Move(from, firstStep));
+            addMove(moves, from, firstStep);
 
+            // Double pas depuis la rangée de départ
             Optional<Position> twoStep = firstStep.offset(0, direction);
-
             if (from.rank() == startRank && twoStep.isPresent() && board.pieceAt(twoStep.get()).isEmpty()) {
                 moves.add(new Move(from, twoStep.get()));
             }
@@ -34,7 +45,7 @@ public record Pawn(Color color) implements Piece {
                         .map(piece -> piece.color() != color())
                         .orElse(false);
                 if (canCapture) {
-                    moves.add(new Move(from, to));
+                    addMove(moves, from, to);
                 }
             });
         }

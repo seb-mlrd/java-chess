@@ -93,4 +93,31 @@ class PawnTest {
         List<Move> moves = new Pawn(Color.WHITE).pseudoLegalMoves(board, Position.of("a4"));
         assertEquals(Set.of(move("a4", "a5"), move("a4", "b5")), Set.copyOf(moves));
     }
+
+    // --- Promotion ---
+
+    @Test
+    void whitePawnReachingLastRankHasFourPromotions() {
+        List<Move> moves = new Pawn(Color.WHITE).pseudoLegalMoves(new Board(), Position.of("e7"));
+        assertEquals(Set.of(
+                Move.of("e7e8q"), Move.of("e7e8r"), Move.of("e7e8b"), Move.of("e7e8n")
+        ), Set.copyOf(moves));
+    }
+
+    @Test
+    void captureOnLastRankAlsoPromotes() {
+        Board board = new Board();
+        board.place(new Rook(Color.BLACK), Position.of("d8"));
+        List<Move> moves = new Pawn(Color.WHITE).pseudoLegalMoves(board, Position.of("e7"));
+
+        assertEquals(8, moves.size());
+        assertTrue(moves.contains(Move.of("e7d8q")));
+    }
+
+    @Test
+    void blackPawnPromotesOnFirstRank() {
+        List<Move> moves = new Pawn(Color.BLACK).pseudoLegalMoves(new Board(), Position.of("d2"));
+        assertTrue(moves.contains(Move.of("d2d1q")));
+        assertFalse(moves.contains(Move.of("d2d1")));
+    }
 }

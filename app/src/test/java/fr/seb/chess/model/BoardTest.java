@@ -120,4 +120,14 @@ class BoardTest {
         assertTrue(board.pieceAt(Position.of("e2")).isPresent());
         assertTrue(board.pieceAt(Position.of("e4")).isEmpty());
     }
+
+    @Test
+    void promotionReplacesThePawn() {
+        Board testBoard = new Board();
+        testBoard.place(new Pawn(Color.WHITE), Position.of("e7"));
+        testBoard.move(Move.of("e7e8q"));
+
+        assertEquals(new Queen(Color.WHITE), testBoard.pieceAt(Position.of("e8")).orElseThrow());
+        assertTrue(testBoard.pieceAt(Position.of("e7")).isEmpty());
+    }
 }

@@ -1,6 +1,7 @@
 package fr.seb.chess.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -205,7 +206,8 @@ class GameTest {
         board.place(new Pawn(Color.WHITE), Position.of("f2"));
         board.place(new Knight(Color.WHITE), Position.of("c3"));
         board.place(new Rook(Color.BLACK), Position.of("e8"));
-        board.place(new Rook(Color.BLACK), Position.of("a1"));
+        board.place(new Rook(Color.WHITE), Position.of("d1"));
+        board.place(new Rook(Color.WHITE), Position.of("f1"));
         board.place(new King(Color.BLACK), Position.of("h8"));
 
         assertEquals(GameStatus.CHECK, new Game(board).status());
@@ -232,5 +234,136 @@ class GameTest {
 
         game.play(Move.of("e7e8n"));
         assertEquals(new Knight(Color.WHITE), game.board().pieceAt(Position.of("e8")).orElseThrow());
+    }
+
+    // --- Roque ---
+
+    private static Board castlingBoard() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("e1"));
+        board.place(new Rook(Color.WHITE), Position.of("a1"));
+        board.place(new Rook(Color.WHITE), Position.of("h1"));
+        board.place(new King(Color.BLACK), Position.of("e8"));
+        return board;
+    }
+
+    @Test
+    void bothCastlingsAreLegalWhenConditionsAreMet() {
+        List<Move> moves = new Game(castlingBoard()).legalMoves();
+        assertTrue(moves.contains(Move.of("e1g1")));
+        assertTrue(moves.contains(Move.of("e1c1")));
+    }
+
+    @Test
+    void kingsideCastlingMovesKingAndRook() {
+        Game game = new Game(castlingBoard());
+        game.play(Move.of("e1g1"));
+
+        assertEquals(new King(Color.WHITE), game.board().pieceAt(Position.of("g1")).orElseThrow());
+        assertEquals(new Rook(Color.WHITE), game.board().pieceAt(Position.of("f1")).orElseThrow());
+        assertTrue(game.board().pieceAt(Position.of("e1")).isEmpty());
+        assertTrue(game.board().pieceAt(Position.of("h1")).isEmpty());
+    }
+
+    @Test
+    void queensideCastlingMovesKingAndRook() {
+        Game game = new Game(castlingBoard());
+        game.play(Move.of("e1c1"));
+
+        assertEquals(new King(Color.WHITE), game.board().pieceAt(Position.of("c1")).orElseThrow());
+        assertEquals(new Rook(Color.WHITE), game.board().pieceAt(Position.of("d1")).orElseThrow());
+        assertTrue(game.board().pieceAt(Position.of("a1")).isEmpty());
+    }
+
+    @Test
+    void cannotCastleWithPieceInBetween() {
+        Board board = castlingBoard();
+        board.place(new Knight(Color.WHITE), Position.of("g1"));
+        List<Move> moves = new Game(board).legalMoves();
+
+        assertFalse(moves.contains(Move.of("e1g1")));
+        assertTrue(moves.contains(Move.of("e1c1")));
+    }
+
+    @Test
+    void cannotCastleOutOfCheck() {
+        Board board = castlingBoard();
+        board.place(new Rook(Color.BLACK), Position.of("e5"));
+        List<Move> moves = new Game(board).legalMoves();
+
+        assertFalse(moves.contains(Move.of("e1g1")));
+        assertFalse(moves.contains(Move.of("e1c1")));
+    }
+
+    @Test
+    void cannotCastleThroughAttackedSquare() {
+        Board board = castlingBoard();
+        board.place(new Rook(Color.BLACK), Position.of("f8"));
+        List<Move> moves = new Game(board).legalMoves();
+
+        assertFalse(moves.contains(Move.of("e1g1")));
+        assertTrue(moves.contains(Move.of("e1c1")));
+    }
+
+    @Test
+    void cannotCastleIntoAttackedSquare() {
+        Board board = castlingBoard();
+        board.place(new Rook(Color.BLACK), Position.of("g8"));
+
+        assertFalse(new Game(board).legalMoves().contains(Move.of("e1g1")));
+    }
+
+    @Test
+    void queensideCastlingIsAllowedWhenOnlyB1IsAttacked() {
+        Board board = castlingBoard();
+        board.place(new Rook(Color.BLACK), Position.of("b8"));
+
+        assertTrue(new Game(board).legalMoves().contains(Move.of("e1c1")));
+    }
+
+    @Test
+    void cannotCastleThroughSquareAttackedByPawn() {
+        Board board = castlingBoard();
+        board.place(new Pawn(Color.BLACK), Position.of("g2"));
+
+        assertFalse(new Game(board).legalMoves().contains(Move.of("e1g1")));
+    }
+
+    @Test
+    void cannotCastleAfterKingHasMoved() {
+        Game game = new Game(castlingBoard());
+        game.play(Move.of("e1e2"));
+        game.play(Move.of("e8e7"));
+        game.play(Move.of("e2e1"));
+        game.play(Move.of("e7e8"));
+
+        List<Move> moves = game.legalMoves();
+        assertFalse(moves.contains(Move.of("e1g1")));
+        assertFalse(moves.contains(Move.of("e1c1")));
+    }
+
+    @Test
+    void cannotCastleWithRookThatHasMoved() {
+        Game game = new Game(castlingBoard());
+        game.play(Move.of("h1h2"));
+        game.play(Move.of("e8e7"));
+        game.play(Move.of("h2h1"));
+        game.play(Move.of("e7e8"));
+
+        List<Move> moves = game.legalMoves();
+        assertFalse(moves.contains(Move.of("e1g1")));
+        assertTrue(moves.contains(Move.of("e1c1")));
+    }
+
+    @Test
+    void blackCanCastleKingside() {
+        Board board = castlingBoard();
+        board.place(new Rook(Color.BLACK), Position.of("h8"));
+        Game game = new Game(board);
+        game.play(Move.of("a1a2"));
+        game.play(Move.of("e8g8"));
+
+        assertEquals(new King(Color.BLACK), game.board().pieceAt(Position.of("g8")).orElseThrow());
+        assertEquals(new Rook(Color.BLACK), game.board().pieceAt(Position.of("f8")).orElseThrow());
     }
 }

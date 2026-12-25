@@ -68,10 +68,22 @@ public class Board {
         remove(move.from());
 
         Piece placed = move.isPromotion()
-            ? move.promotion().create(piece.color())
-            : piece;
-
+                ? move.promotion().create(piece.color())
+                : piece;
         place(placed, move.to());
+
+        // Roque : le roi bouge de deux colonnes, la tour saute par-dessus
+        if (piece instanceof King && Math.abs(move.to().file() - move.from().file()) == 2) {
+            int rank = move.from().rank();
+            boolean kingside = move.to().file() == 6;
+
+            Position rookFrom = new Position(kingside ? 7 : 0, rank);
+            Position rookTo = new Position(kingside ? 5 : 3, rank);
+
+            Piece rook = pieceAt(rookFrom).orElseThrow();
+            remove(rookFrom);
+            place(rook, rookTo);
+        }
     }
 
     public boolean isAttacked(Position target, Color byColor) {
@@ -79,15 +91,27 @@ public class Board {
             Position position = entry.getKey();
             Piece piece = entry.getValue();
 
-            if (piece.color() == byColor
-                    && piece.pseudoLegalMoves(this, position).stream()
-                            .anyMatch(move -> move.to().equals(target))) {
+            if (piece.color() != byColor) {
+                continue;
+            }
+
+            if (piece instanceof Pawn) {
+                if (pawnAttacks(position, byColor, target)) {
+                    return true;
+                }
+            } else if (piece.pseudoLegalMoves(this, position).stream()
+                    .anyMatch(move -> move.to().equals(target))) {
                 return true;
             }
         }
         return false;
     }
     
+    private boolean pawnAttacks(Position pawn, Color color, Position target) {
+        int direction = color.forward();
+        return pawn.offset(-1, direction).equals(Optional.of(target))
+                || pawn.offset(1, direction).equals(Optional.of(target));
+    }
     public Position kingPosition(Color color) {
         for (Map.Entry<Position, Piece> entry : pieces.entrySet()) {
             if (entry.getValue() instanceof King king && king.color() == color) {
@@ -110,7 +134,7 @@ public class Board {
             Position position = entry.getKey();
             Piece piece = entry.getValue();
 
-            if(piece.color() != color) {
+            if(piece.color() == color) {
                 moves.addAll(piece.pseudoLegalMoves(this, position));
             }
         }

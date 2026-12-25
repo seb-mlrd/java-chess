@@ -130,4 +130,26 @@ class BoardTest {
         assertEquals(new Queen(Color.WHITE), testBoard.pieceAt(Position.of("e8")).orElseThrow());
         assertTrue(testBoard.pieceAt(Position.of("e7")).isEmpty());
     }
+
+    @Test
+    void pawnAttacksEmptyDiagonalSquares() {
+        Board testBoard = new Board();
+        testBoard.place(new Pawn(Color.BLACK), Position.of("e3"));
+
+        assertTrue(testBoard.isAttacked(Position.of("d2"), Color.BLACK));
+        assertTrue(testBoard.isAttacked(Position.of("f2"), Color.BLACK));
+        assertFalse(testBoard.isAttacked(Position.of("e2"), Color.BLACK));
+    }
+
+    @Test
+    void castlingMoveAlsoMovesTheRook() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Rook(Color.WHITE), Position.of("h1"));
+        testBoard.move(Move.of("e1g1"));
+
+        assertEquals(new King(Color.WHITE), testBoard.pieceAt(Position.of("g1")).orElseThrow());
+        assertEquals(new Rook(Color.WHITE), testBoard.pieceAt(Position.of("f1")).orElseThrow());
+        assertTrue(testBoard.pieceAt(Position.of("h1")).isEmpty());
+    }
 }

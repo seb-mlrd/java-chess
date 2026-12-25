@@ -2,6 +2,7 @@ package fr.seb.chess.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class Game {
 
@@ -41,12 +42,11 @@ public class Game {
             throw new IllegalMoveException("Ce n'est pas ton tour");
         }
 
-        if (!piece.pseudoLegalMoves(board, move.from()).contains(move)) {
-            throw new IllegalMoveException("Coup invalide : " + move);
-        }
-
-        if (leavesKingInCheck(move)) {
-            throw new IllegalMoveException("Ce coup laisserait ton roi en échec");
+        if (!legalMoves().contains(move)) {
+            boolean possible = piece.pseudoLegalMoves(board, move.from()).contains(move);
+            throw new IllegalMoveException(possible
+                    ? "Ce coup laisserait ton roi en échec"
+                    : "Coup invalide : " + move);
         }
 
         board.move(move);
@@ -69,6 +69,8 @@ public class Game {
             }
         }
 
+        legalMoves.addAll(castlingMoves());
+
         return legalMoves;
     }
 
@@ -80,5 +82,59 @@ public class Game {
             return inCheck ? GameStatus.CHECKMATE : GameStatus.STALEMATE;
         }
         return inCheck ? GameStatus.CHECK : GameStatus.IN_PROGRESS;
+    }
+
+    private List<Move> castlingMoves() {
+        List<Move> moves = new ArrayList<>();
+        int rank = currentTurn == Color.WHITE ? 0 : 7;
+        Position kingStart = new Position(4, rank);
+
+        // Petit roque : f et g vides, e, f et g non attaquées
+        if (canCastle(kingStart, new Position(7, rank), new int[] {5, 6}, new int[] {4, 5, 6})) {
+            moves.add(new Move(kingStart, new Position(6, rank)));
+        }
+
+        // Grand roque : b, c et d vides, e, d et c non attaquées
+        if (canCastle(kingStart, new Position(0, rank), new int[] {1, 2, 3}, new int[] {4, 3, 2})) {
+            moves.add(new Move(kingStart, new Position(2, rank)));
+        }
+
+        return moves;
+    }
+
+    private boolean canCastle(Position kingStart, Position rookStart,
+                          int[] filesThatMustBeEmpty, int[] filesThatMustBeSafe) {
+        int rank = kingStart.rank();
+
+        // 1. Le roi et la tour sont à leur place
+        if (!board.pieceAt(kingStart).equals(Optional.of(new King(currentTurn)))
+                || !board.pieceAt(rookStart).equals(Optional.of(new Rook(currentTurn)))) {
+            return false;
+        }
+
+        // 2. Ni le roi ni la tour n'ont bougé
+        if (hasBeenTouched(kingStart) || hasBeenTouched(rookStart)) {
+            return false;
+        }
+
+        // 3. Les cases entre le roi et la tour sont vides
+        for (int file : filesThatMustBeEmpty) {
+            if (board.pieceAt(new Position(file, rank)).isPresent()) {
+                return false;
+            }
+        }
+
+        // 4. Le roi n'est pas en échec et ne traverse aucune case attaquée
+        for (int file : filesThatMustBeSafe) {
+            if (board.isAttacked(new Position(file, rank), currentTurn.opposite())) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private boolean hasBeenTouched(Position square) {
+        return history.stream().anyMatch(m -> m.from().equals(square) || m.to().equals(square));
     }
 }

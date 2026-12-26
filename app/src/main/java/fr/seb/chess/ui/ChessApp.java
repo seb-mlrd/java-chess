@@ -1,0 +1,96 @@
+package fr.seb.chess.ui;
+
+import fr.seb.chess.model.Bishop;
+import fr.seb.chess.model.Color;
+import fr.seb.chess.model.Game;
+import fr.seb.chess.model.King;
+import fr.seb.chess.model.Knight;
+import fr.seb.chess.model.Pawn;
+import fr.seb.chess.model.Piece;
+import fr.seb.chess.model.Position;
+import fr.seb.chess.model.Queen;
+import fr.seb.chess.model.Rook;
+import javafx.application.Application;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
+
+public class ChessApp extends Application {
+
+    private static final int SQUARE_SIZE = 80;
+
+    private final Game game = new Game();
+    private final GridPane grid = new GridPane();
+    private final Label statusLabel = new Label();
+
+    @Override
+    public void start(Stage stage) {
+        statusLabel.setStyle("-fx-font-size: 18px; -fx-padding: 10px;");
+
+        BorderPane root = new BorderPane();
+        root.setCenter(grid);
+        root.setBottom(statusLabel);
+        BorderPane.setAlignment(statusLabel, Pos.CENTER);
+
+        refresh();
+
+        stage.setTitle("Java Chess");
+        stage.setScene(new Scene(root));
+        stage.setResizable(false);
+        stage.show();
+    }
+
+    private void refresh() {
+        grid.getChildren().clear();
+        for (int rank = 7; rank >= 0; rank--) {
+            for (int file = 0; file < 8; file++) {
+                Position position = new Position(file, rank);
+                grid.add(createSquare(position), file, 7 - rank);
+            }
+        }
+        statusLabel.setText(statusText());
+    }
+
+    private StackPane createSquare(Position position) {
+        StackPane square = new StackPane();
+        square.setPrefSize(SQUARE_SIZE, SQUARE_SIZE);
+
+        boolean light = (position.file() + position.rank()) % 2 == 1;
+        square.setStyle("-fx-background-color: " + (light ? "#f0d9b5" : "#b58863") + ";");
+
+        game.board().pieceAt(position).ifPresent(piece -> {
+            Label label = new Label(glyph(piece));
+            label.setStyle("-fx-font-size: 56px;");
+            square.getChildren().add(label);
+        });
+
+        return square;
+    }
+
+    private static String glyph(Piece piece) {
+        boolean white = piece.color() == Color.WHITE;
+        return switch (piece) {
+            case King _   -> white ? "\u2654" : "\u265A";
+            case Queen _  -> white ? "\u2655" : "\u265B";
+            case Rook _   -> white ? "\u2656" : "\u265C";
+            case Bishop _ -> white ? "\u2657" : "\u265D";
+            case Knight _ -> white ? "\u2658" : "\u265E";
+            case Pawn _   -> white ? "\u2659" : "\u265F\uFE0E";
+        };
+    }
+
+    private String statusText() {
+        String player = game.currentTurn() == Color.WHITE ? "blancs" : "noirs";
+        String opponent = game.currentTurn() == Color.WHITE ? "noirs" : "blancs";
+        return switch (game.status()) {
+            case IN_PROGRESS -> "Trait aux " + player;
+            case CHECK -> "Échec ! Trait aux " + player;
+            case CHECKMATE -> "Échec et mat ! Victoire des " + opponent;
+            case STALEMATE -> "Pat ! Partie nulle";
+        };
+    }
+}

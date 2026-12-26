@@ -65,12 +65,24 @@ public class Board {
 
     public void move(Move move) {
         Piece piece = pieceAt(move.from()).orElseThrow();
+
+        // Prise en passant : un pion change de colonne pour arriver sur une case vide.
+        // À calculer AVANT de déplacer quoi que ce soit, tant que la case d'arrivée est encore vide.
+        boolean enPassant = piece instanceof Pawn
+                && move.from().file() != move.to().file()
+                && pieceAt(move.to()).isEmpty();
+
         remove(move.from());
 
         Piece placed = move.isPromotion()
                 ? move.promotion().create(piece.color())
                 : piece;
         place(placed, move.to());
+
+        // Prise en passant : le pion capturé est sur la colonne d'arrivée, mais sur la rangée de départ
+        if (enPassant) {
+            remove(new Position(move.to().file(), move.from().rank()));
+        }
 
         // Roque : le roi bouge de deux colonnes, la tour saute par-dessus
         if (piece instanceof King && Math.abs(move.to().file() - move.from().file()) == 2) {
@@ -85,7 +97,7 @@ public class Board {
             place(rook, rookTo);
         }
     }
-
+    
     public boolean isAttacked(Position target, Color byColor) {
         for (Map.Entry<Position, Piece> entry : pieces.entrySet()) {
             Position position = entry.getKey();

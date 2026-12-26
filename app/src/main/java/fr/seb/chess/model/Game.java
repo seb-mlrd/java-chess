@@ -63,7 +63,10 @@ public class Game {
     public List<Move> legalMoves() {
         List<Move> legalMoves = new ArrayList<>();
 
-        for (Move move : board.pseudoLegalMoves(currentTurn)) {
+        List<Move> candidates = new ArrayList<>(board.pseudoLegalMoves(currentTurn));
+        candidates.addAll(enPassantMoves());
+
+        for (Move move : candidates) {
             if (!leavesKingInCheck(move)) {
                 legalMoves.add(move);
             }
@@ -136,5 +139,38 @@ public class Game {
 
     private boolean hasBeenTouched(Position square) {
         return history.stream().anyMatch(m -> m.from().equals(square) || m.to().equals(square));
+    }
+
+    private List<Move> enPassantMoves() {
+        List<Move> moves = new ArrayList<>();
+        if (history.isEmpty()) {
+            return moves;
+        }
+
+        Move last = history.getLast();
+
+        // 1. Le dernier coup est un double pas de pion adverse
+        boolean lastMoveWasPawnDoubleStep =
+                board.pieceAt(last.to()).equals(Optional.of(new Pawn(currentTurn.opposite())))
+                && last.from().file() == last.to().file()
+                && Math.abs(last.to().rank() - last.from().rank()) == 2;
+
+        if (!lastMoveWasPawnDoubleStep) {
+            return moves;
+        }
+
+        // 2. La case "sautée" par le pion adverse : c'est là qu'on arrive
+        Position target = new Position(last.to().file(), (last.from().rank() + last.to().rank()) / 2);
+
+        // 3. Nos pions juste à gauche et à droite du pion adverse peuvent le prendre
+        for (int side : new int[] {-1, 1}) {
+            last.to().offset(side, 0).ifPresent(neighbor -> {
+                if (board.pieceAt(neighbor).equals(Optional.of(new Pawn(currentTurn)))) {
+                    moves.add(new Move(neighbor, target));
+                }
+            });
+        }
+
+        return moves;
     }
 }

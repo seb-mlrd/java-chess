@@ -366,4 +366,86 @@ class GameTest {
         assertEquals(new King(Color.BLACK), game.board().pieceAt(Position.of("g8")).orElseThrow());
         assertEquals(new Rook(Color.BLACK), game.board().pieceAt(Position.of("f8")).orElseThrow());
     }
+
+    // --- Prise en passant ---
+
+    @Test
+    void enPassantIsLegalRightAfterDoubleStep() {
+        Game game = new Game();
+        game.play(Move.of("e2e4"));
+        game.play(Move.of("a7a6"));
+        game.play(Move.of("e4e5"));
+        game.play(Move.of("d7d5"));
+
+        assertTrue(game.legalMoves().contains(Move.of("e5d6")));
+    }
+
+    @Test
+    void enPassantCapturesThePawn() {
+        Game game = new Game();
+        game.play(Move.of("e2e4"));
+        game.play(Move.of("a7a6"));
+        game.play(Move.of("e4e5"));
+        game.play(Move.of("d7d5"));
+        game.play(Move.of("e5d6"));
+
+        assertEquals(new Pawn(Color.WHITE), game.board().pieceAt(Position.of("d6")).orElseThrow());
+        assertTrue(game.board().pieceAt(Position.of("d5")).isEmpty());
+        assertEquals(31, game.board().pieceCount());
+    }
+
+    @Test
+    void enPassantIsOnlyPossibleImmediately() {
+        Game game = new Game();
+        game.play(Move.of("e2e4"));
+        game.play(Move.of("a7a6"));
+        game.play(Move.of("e4e5"));
+        game.play(Move.of("d7d5"));
+        game.play(Move.of("h2h3"));
+        game.play(Move.of("h7h6"));
+
+        assertFalse(game.legalMoves().contains(Move.of("e5d6")));
+    }
+
+    @Test
+    void noEnPassantAfterTwoSingleSteps() {
+        Game game = new Game();
+        game.play(Move.of("e2e4"));
+        game.play(Move.of("d7d6"));
+        game.play(Move.of("e4e5"));
+        game.play(Move.of("d6d5"));
+
+        assertFalse(game.legalMoves().contains(Move.of("e5d6")));
+    }
+
+    @Test
+    void blackCanCaptureEnPassant() {
+        Game game = new Game();
+        game.play(Move.of("h2h3"));
+        game.play(Move.of("e7e5"));
+        game.play(Move.of("h3h4"));
+        game.play(Move.of("e5e4"));
+        game.play(Move.of("d2d4"));
+        game.play(Move.of("e4d3"));
+
+        assertEquals(new Pawn(Color.BLACK), game.board().pieceAt(Position.of("d3")).orElseThrow());
+        assertTrue(game.board().pieceAt(Position.of("d4")).isEmpty());
+    }
+
+    @Test
+    void enPassantThatExposesKingIsIllegal() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("a5"));
+        board.place(new Pawn(Color.WHITE), Position.of("b5"));
+        board.place(new Pawn(Color.WHITE), Position.of("h2"));
+        board.place(new Pawn(Color.BLACK), Position.of("c7"));
+        board.place(new Rook(Color.BLACK), Position.of("h5"));
+        board.place(new King(Color.BLACK), Position.of("e8"));
+        Game game = new Game(board);
+
+        game.play(Move.of("h2h3"));
+        game.play(Move.of("c7c5"));
+
+        assertFalse(game.legalMoves().contains(Move.of("b5c6")));
+    }
 }

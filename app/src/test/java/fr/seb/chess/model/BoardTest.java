@@ -152,4 +152,16 @@ class BoardTest {
         assertEquals(new Rook(Color.WHITE), testBoard.pieceAt(Position.of("f1")).orElseThrow());
         assertTrue(testBoard.pieceAt(Position.of("h1")).isEmpty());
     }
+
+    @Test
+    void enPassantRemovesTheCapturedPawn() {
+        Board testBoard = new Board();
+        testBoard.place(new Pawn(Color.WHITE), Position.of("e5"));
+        testBoard.place(new Pawn(Color.BLACK), Position.of("d5"));
+        testBoard.move(Move.of("e5d6"));
+
+        assertEquals(new Pawn(Color.WHITE), testBoard.pieceAt(Position.of("d6")).orElseThrow());
+        assertTrue(testBoard.pieceAt(Position.of("d5")).isEmpty());
+        assertTrue(testBoard.pieceAt(Position.of("e5")).isEmpty());
+    }
 }

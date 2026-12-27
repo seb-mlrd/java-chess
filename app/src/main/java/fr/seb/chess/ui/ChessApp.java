@@ -15,10 +15,12 @@ import fr.seb.chess.model.Rook;
 import javafx.application.Application;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import java.util.Optional;
@@ -29,7 +31,7 @@ public class ChessApp extends Application {
 
     private static final int SQUARE_SIZE = 80;
 
-    private final Game game = new Game();
+    private Game game = new Game();
     private final GridPane grid = new GridPane();
     private final Label statusLabel = new Label();
     private Position selected;
@@ -38,10 +40,16 @@ public class ChessApp extends Application {
     public void start(Stage stage) {
         statusLabel.setStyle("-fx-font-size: 18px; -fx-padding: 10px;");
 
+        Button newGameButton = new Button("Nouvelle partie");
+        newGameButton.setStyle("-fx-font-size: 14px;");
+        newGameButton.setOnAction(event -> newGame());
+
+        HBox bottomBar = new HBox(20, statusLabel, newGameButton);
+        bottomBar.setAlignment(Pos.CENTER);
+
         BorderPane root = new BorderPane();
         root.setCenter(grid);
-        root.setBottom(statusLabel);
-        BorderPane.setAlignment(statusLabel, Pos.CENTER);
+        root.setBottom(bottomBar);
 
         refresh();
 
@@ -49,6 +57,12 @@ public class ChessApp extends Application {
         stage.setScene(new Scene(root));
         stage.setResizable(false);
         stage.show();
+    }
+
+    private void newGame() {
+        game = new Game();
+        selected = null;
+        refresh();
     }
 
     private void refresh() {

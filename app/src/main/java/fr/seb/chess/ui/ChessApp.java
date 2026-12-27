@@ -5,6 +5,7 @@ import fr.seb.chess.model.Color;
 import fr.seb.chess.model.Game;
 import fr.seb.chess.model.King;
 import fr.seb.chess.model.Knight;
+import fr.seb.chess.model.Move;
 import fr.seb.chess.model.Pawn;
 import fr.seb.chess.model.Piece;
 import fr.seb.chess.model.Position;
@@ -18,6 +19,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import java.util.Optional;
 
 public class ChessApp extends Application {
 
@@ -68,6 +70,8 @@ public class ChessApp extends Application {
             square.getChildren().add(label);
         });
 
+        square.setOnMouseClicked(event -> onSquareClicked(position));
+        
         return square;
     }
 
@@ -92,5 +96,32 @@ public class ChessApp extends Application {
             case CHECKMATE -> "Échec et mat ! Victoire des " + opponent;
             case STALEMATE -> "Pat ! Partie nulle";
         };
+    }
+
+    private Position selected;
+
+    private void onSquareClicked(Position clicked) {
+        if (selected != null) {
+            Optional<Move> move = findMove(selected, clicked);
+            if (move.isPresent()) {
+                game.play(move.get());
+                selected = null;
+                refresh();
+                return;
+            }
+        }
+
+       boolean ownPiece = game.board().pieceAt(clicked)
+                .map(piece -> piece.color() == game.currentTurn())
+                .orElse(false);
+        
+        selected = ownPiece ? clicked : null;
+        refresh();
+    }
+
+    private Optional<Move> findMove(Position from, Position to) {
+         return game.legalMoves().stream()
+            .filter(move -> move.from().equals(from) && move.to().equals(to))
+            .findFirst();
     }
 }

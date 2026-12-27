@@ -9,11 +9,13 @@ import fr.seb.chess.model.Move;
 import fr.seb.chess.model.Pawn;
 import fr.seb.chess.model.Piece;
 import fr.seb.chess.model.Position;
+import fr.seb.chess.model.Promotion;
 import fr.seb.chess.model.Queen;
 import fr.seb.chess.model.Rook;
 import javafx.application.Application;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
@@ -132,9 +134,15 @@ public class ChessApp extends Application {
     }
 
     private Optional<Move> findMove(Position from, Position to) {
-         return game.legalMoves().stream()
-            .filter(move -> move.from().equals(from) && move.to().equals(to))
-            .findFirst();
+        Optional<Move> found = game.legalMoves().stream()
+                .filter(move -> move.from().equals(from) && move.to().equals(to))
+                .findFirst();
+
+        if (found.isPresent() && found.get().isPromotion()) {
+            return Optional.of(new Move(from, to, askPromotion()));
+        }
+
+        return found;
     }
 
     private Set<Position> targets() {
@@ -145,5 +153,10 @@ public class ChessApp extends Application {
             .filter(move -> move.from().equals(selected))
             .map(Move::to)
             .collect(Collectors.toSet());
+    }
+
+    private Promotion askPromotion() {
+        ChoiceDialog<Promotion> dialog = new ChoiceDialog<>(Promotion.QUEEN, Promotion.values());
+        return dialog.showAndWait().orElse(Promotion.QUEEN);
     }
 }

@@ -37,6 +37,10 @@ public class Board {
         return pieces.size();
     }
 
+    public Map<Position, Piece> snapshot() {
+        return Map.copyOf(pieces);
+    }
+
     private void placeBackRank(Color color, int rank) {
         place(new Rook(color), new Position(0, rank));
         place(new Knight(color), new Position(1, rank));
@@ -151,5 +155,39 @@ public class Board {
             }
         }
         return moves;
+    }
+
+    public boolean hasInsufficientMaterial() {
+        List<Map.Entry<Position, Piece>> others = pieces.entrySet().stream()
+                .filter(entry -> !(entry.getValue() instanceof King))
+                .toList();
+
+        // Roi contre roi
+        if (others.isEmpty()) {
+            return true;
+        }
+
+        // Roi et une seule pièce mineure (fou ou cavalier) contre roi
+        if (others.size() == 1) {
+            Piece piece = others.getFirst().getValue();
+            return piece instanceof Bishop || piece instanceof Knight;
+        }
+
+        if (others.size() > 2) {
+            return false;
+        }
+
+        // Roi et fou contre roi et fou, les deux fous sur des cases de même couleur
+        Map.Entry<Position, Piece> first = others.getFirst();
+        Map.Entry<Position, Piece> second = others.getLast();
+
+        return first.getValue() instanceof Bishop
+                && second.getValue() instanceof Bishop
+                && first.getValue().color() != second.getValue().color()
+                && squareColor(first.getKey()) == squareColor(second.getKey());
+    }
+
+    private static int squareColor(Position position) {
+        return (position.file() + position.rank()) % 2;
     }
 }

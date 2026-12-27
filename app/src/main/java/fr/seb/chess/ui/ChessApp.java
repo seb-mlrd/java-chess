@@ -125,10 +125,17 @@ public class ChessApp extends Application {
             case CHECK -> "Échec ! Trait aux " + player;
             case CHECKMATE -> "Échec et mat ! Victoire des " + opponent;
             case STALEMATE -> "Pat ! Partie nulle";
+            case INSUFFICIENT_MATERIAL -> "Partie nulle : matériel insuffisant";
+            case FIFTY_MOVE_RULE -> "Partie nulle : règle des 50 coups";
+            case THREEFOLD_REPETITION -> "Partie nulle : triple répétition";
         };
     }
 
     private void onSquareClicked(Position clicked) {
+        if (game.status().isOver()) {
+            return;
+        }
+
         if (selected != null) {
             Optional<Move> move = findMove(selected, clicked);
             if (move.isPresent()) {

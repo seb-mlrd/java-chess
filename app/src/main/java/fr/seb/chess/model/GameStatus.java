@@ -4,9 +4,12 @@ public enum GameStatus {
     IN_PROGRESS,
     CHECK,
     CHECKMATE,
-    STALEMATE;
+    STALEMATE,
+    INSUFFICIENT_MATERIAL,
+    FIFTY_MOVE_RULE,
+    THREEFOLD_REPETITION;
 
     public boolean isOver() {
-        return this == CHECKMATE || this == STALEMATE;
+        return this != IN_PROGRESS && this != CHECK;
     }
 }

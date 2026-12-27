@@ -1,21 +1,35 @@
 package fr.seb.chess.model;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class Game {
 
+    // 50 coups = 100 demi-coups (un coup blanc + un coup noir)
+    private static final int FIFTY_MOVE_LIMIT = 100;
+    private static final int REPETITION_LIMIT = 3;
+
     private final Board board;
     private final List<Move> history = new ArrayList<>();
+    private final List<PositionKey> positions = new ArrayList<>();
     private Color currentTurn = Color.WHITE;
+    private int halfmoveClock = 0;
     
     public Game() {
         this(Board.initial());
     }
 
     public Game(Board board) {
+        this(board, 0);
+    }
+
+    public Game(Board board, int halfmoveClock) {
         this.board = board;
+        this.halfmoveClock = halfmoveClock;
+        positions.add(currentKey());
     }
 
     public Board board() {
@@ -28,6 +42,10 @@ public class Game {
 
     public List<Move> history() {
         return  history;
+    }
+
+    public int halfmoveClock() {
+        return halfmoveClock;
     }
 
     public void play(Move move) {
@@ -49,9 +67,18 @@ public class Game {
                     : "Coup invalide : " + move);
         }
 
+        // Règle des 50 coups : à calculer AVANT de jouer, tant que la case d'arrivée
+        // contient encore la pièce capturée (ou est encore vide).
+        boolean pawnMove = piece instanceof Pawn;
+        boolean capture = board.pieceAt(move.to()).isPresent();
+
         board.move(move);
+        halfmoveClock = pawnMove || capture ? 0 : halfmoveClock + 1;
         history.add(move);
         currentTurn = currentTurn.opposite();
+
+        // En dernier : l'empreinte dépend du plateau, de l'historique et du joueur au trait
+        positions.add(currentKey());
     }
 
     private boolean leavesKingInCheck(Move move) {
@@ -84,7 +111,61 @@ public class Game {
         if (!hasMoves) {
             return inCheck ? GameStatus.CHECKMATE : GameStatus.STALEMATE;
         }
+        if (board.hasInsufficientMaterial()) {
+            return GameStatus.INSUFFICIENT_MATERIAL;
+        }
+        if (halfmoveClock >= FIFTY_MOVE_LIMIT) {
+            return GameStatus.FIFTY_MOVE_RULE;
+        }
+        if (isThreefoldRepetition()) {
+            return GameStatus.THREEFOLD_REPETITION;
+        }
         return inCheck ? GameStatus.CHECK : GameStatus.IN_PROGRESS;
+    }
+
+    private boolean isThreefoldRepetition() {
+        PositionKey current = currentKey();
+        return positions.stream().filter(current::equals).count() >= REPETITION_LIMIT;
+    }
+
+    private PositionKey currentKey() {
+        // Une prise en passant qui laisserait le roi en échec n'est pas réellement possible
+        Set<Move> enPassant = new HashSet<>(enPassantMoves());
+        enPassant.removeIf(this::leavesKingInCheck);
+
+        return new PositionKey(board.snapshot(), currentTurn, castlingRights(), enPassant);
+    }
+
+    // Notation FEN : majuscules pour les blancs, K = petit roque, Q = grand roque
+    private Set<String> castlingRights() {
+        Set<String> rights = new HashSet<>();
+        if (hasCastlingRight(Color.WHITE, 7)) {
+            rights.add("K");
+        }
+        if (hasCastlingRight(Color.WHITE, 0)) {
+            rights.add("Q");
+        }
+        if (hasCastlingRight(Color.BLACK, 7)) {
+            rights.add("k");
+        }
+        if (hasCastlingRight(Color.BLACK, 0)) {
+            rights.add("q");
+        }
+        return rights;
+    }
+
+    // Le droit au roque existe si le roi et la tour sont à leur place et n'ont jamais bougé
+    private boolean hasCastlingRight(Color color, int rookFile) {
+        int rank = color == Color.WHITE ? 0 : 7;
+        Position kingStart = new Position(4, rank);
+        Position rookStart = new Position(rookFile, rank);
+
+        if (!board.pieceAt(kingStart).equals(Optional.of(new King(color)))
+                || !board.pieceAt(rookStart).equals(Optional.of(new Rook(color)))) {
+            return false;
+        }
+
+        return !hasBeenTouched(kingStart) && !hasBeenTouched(rookStart);
     }
 
     private List<Move> castlingMoves() {
@@ -109,25 +190,19 @@ public class Game {
                           int[] filesThatMustBeEmpty, int[] filesThatMustBeSafe) {
         int rank = kingStart.rank();
 
-        // 1. Le roi et la tour sont à leur place
-        if (!board.pieceAt(kingStart).equals(Optional.of(new King(currentTurn)))
-                || !board.pieceAt(rookStart).equals(Optional.of(new Rook(currentTurn)))) {
+        // 1. Le droit au roque n'a pas été perdu
+        if (!hasCastlingRight(currentTurn, rookStart.file())) {
             return false;
         }
 
-        // 2. Ni le roi ni la tour n'ont bougé
-        if (hasBeenTouched(kingStart) || hasBeenTouched(rookStart)) {
-            return false;
-        }
-
-        // 3. Les cases entre le roi et la tour sont vides
+        // 2. Les cases entre le roi et la tour sont vides
         for (int file : filesThatMustBeEmpty) {
             if (board.pieceAt(new Position(file, rank)).isPresent()) {
                 return false;
             }
         }
 
-        // 4. Le roi n'est pas en échec et ne traverse aucune case attaquée
+        // 3. Le roi n'est pas en échec et ne traverse aucune case attaquée
         for (int file : filesThatMustBeSafe) {
             if (board.isAttacked(new Position(file, rank), currentTurn.opposite())) {
                 return false;

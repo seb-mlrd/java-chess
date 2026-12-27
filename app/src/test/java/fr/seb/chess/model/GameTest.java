@@ -448,4 +448,156 @@ class GameTest {
 
         assertFalse(game.legalMoves().contains(Move.of("b5c6")));
     }
+
+    // --- Matériel insuffisant ---
+
+    @Test
+    void kingVersusKingIsDrawByInsufficientMaterial() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("e1"));
+        board.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertEquals(GameStatus.INSUFFICIENT_MATERIAL, new Game(board).status());
+    }
+
+    @Test
+    void noMoveIsAllowedAfterInsufficientMaterial() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("e1"));
+        board.place(new King(Color.BLACK), Position.of("e8"));
+        Game game = new Game(board);
+
+        assertThrows(IllegalMoveException.class, () -> game.play(move("e1", "e2")));
+    }
+
+    // --- Règle des 50 coups ---
+
+    @Test
+    void halfmoveClockIsZeroAtStart() {
+        assertEquals(0, new Game().halfmoveClock());
+    }
+
+    @Test
+    void knightMoveIncrementsHalfmoveClock() {
+        game.play(move("g1", "f3"));
+
+        assertEquals(1, game.halfmoveClock());
+    }
+
+    @Test
+    void pawnMoveResetsHalfmoveClock() {
+        game.play(move("g1", "f3"));
+        game.play(move("e7", "e5"));
+
+        assertEquals(0, game.halfmoveClock());
+    }
+
+    @Test
+    void captureByAnotherPieceResetsHalfmoveClock() {
+        game.play(move("g1", "f3"));
+        game.play(move("b8", "c6"));
+        game.play(move("f3", "e5"));
+        assertEquals(3, game.halfmoveClock());
+
+        game.play(move("c6", "e5"));
+        assertEquals(0, game.halfmoveClock());
+    }
+
+    @Test
+    void hundredthQuietHalfmoveIsDrawByFiftyMoveRule() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("e1"));
+        board.place(new Rook(Color.WHITE), Position.of("a1"));
+        board.place(new King(Color.BLACK), Position.of("e8"));
+        Game game = new Game(board, 99);
+        assertEquals(GameStatus.IN_PROGRESS, game.status());
+
+        game.play(move("a1", "a2"));
+
+        assertEquals(GameStatus.FIFTY_MOVE_RULE, game.status());
+    }
+
+    @Test
+    void pawnMoveAtNinetyNineKeepsTheGameInProgress() {
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("e1"));
+        board.place(new Pawn(Color.WHITE), Position.of("e2"));
+        board.place(new King(Color.BLACK), Position.of("e8"));
+        Game game = new Game(board, 99);
+
+        game.play(move("e2", "e3"));
+
+        assertEquals(0, game.halfmoveClock());
+        assertEquals(GameStatus.IN_PROGRESS, game.status());
+    }
+
+    @Test
+    void checkmateTakesPriorityOverFiftyMoveRule() {
+        // Le roi blanc contrôle a7, b7 et c7 ; la tour en h8 contrôle toute la rangée 8
+        Board board = new Board();
+        board.place(new King(Color.WHITE), Position.of("b6"));
+        board.place(new Rook(Color.WHITE), Position.of("h1"));
+        board.place(new King(Color.BLACK), Position.of("b8"));
+        Game game = new Game(board, 99);
+
+        game.play(move("h1", "h8"));
+
+        assertEquals(100, game.halfmoveClock());
+        assertEquals(GameStatus.CHECKMATE, game.status());
+    }
+
+    // --- Triple répétition ---
+
+    private static void playAll(Game game, String... moves) {
+        for (String move : moves) {
+            game.play(Move.of(move));
+        }
+    }
+
+    @Test
+    void samePositionThreeTimesIsDrawByRepetition() {
+        playAll(game, "g1f3", "g8f6", "f3g1", "f6g8");
+        playAll(game, "g1f3", "g8f6", "f3g1", "f6g8");
+
+        assertEquals(GameStatus.THREEFOLD_REPETITION, game.status());
+    }
+
+    @Test
+    void samePositionTwiceIsStillInProgress() {
+        playAll(game, "g1f3", "g8f6", "f3g1", "f6g8");
+
+        assertEquals(GameStatus.IN_PROGRESS, game.status());
+    }
+
+    @Test
+    void lostCastlingRightsMakePositionsDifferent() {
+        Game game = new Game(castlingBoard());
+        playAll(game, "e1e2", "e8e7", "e2e1", "e7e8");
+        playAll(game, "e1e2", "e8e7", "e2e1", "e7e8");
+
+        // Mêmes pièces qu'au départ pour la 3e fois, mais le départ avait les droits au roque
+        assertEquals(GameStatus.IN_PROGRESS, game.status());
+
+        // Dès le 1er coup de la 3e séquence, la position « roi en e2 » apparaît pour la 3e fois
+        game.play(Move.of("e1e2"));
+        assertEquals(GameStatus.THREEFOLD_REPETITION, game.status());
+    }
+
+    @Test
+    void lostEnPassantMakesPositionsDifferent() {
+        // Après d7d5, la prise e5d6 est possible ; elle ne l'est plus aux passages suivants
+        playAll(game, "e2e4", "a7a6", "e4e5", "d7d5");
+        playAll(game, "g1f3", "b8c6", "f3g1", "c6b8");
+        playAll(game, "g1f3", "b8c6", "f3g1", "c6b8");
+
+        assertEquals(GameStatus.IN_PROGRESS, game.status());
+    }
+
+    @Test
+    void noMoveIsAllowedAfterThreefoldRepetition() {
+        playAll(game, "g1f3", "g8f6", "f3g1", "f6g8");
+        playAll(game, "g1f3", "g8f6", "f3g1", "f6g8");
+
+        assertThrows(IllegalMoveException.class, () -> game.play(Move.of("e2e4")));
+    }
 }

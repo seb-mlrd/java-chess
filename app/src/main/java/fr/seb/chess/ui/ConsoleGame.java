@@ -40,6 +40,18 @@ public class ConsoleGame {
                     System.out.println("Pat ! Partie nulle.");
                     return;
                 }
+                case INSUFFICIENT_MATERIAL -> {
+                    System.out.println("Partie nulle : matériel insuffisant.");
+                    return;
+                }
+                case FIFTY_MOVE_RULE -> {
+                    System.out.println("Partie nulle : règle des 50 coups.");
+                    return;
+                }
+                case THREEFOLD_REPETITION -> {
+                    System.out.println("Partie nulle : triple répétition.");
+                    return;
+                }
                 case IN_PROGRESS -> { }
             }
 

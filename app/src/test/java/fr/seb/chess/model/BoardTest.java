@@ -164,4 +164,83 @@ class BoardTest {
         assertTrue(testBoard.pieceAt(Position.of("d5")).isEmpty());
         assertTrue(testBoard.pieceAt(Position.of("e5")).isEmpty());
     }
+
+    // --- Matériel insuffisant ---
+
+    @Test
+    void kingVersusKingIsInsufficient() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertTrue(testBoard.hasInsufficientMaterial());
+    }
+
+    @Test
+    void kingAndBishopVersusKingIsInsufficient() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Bishop(Color.WHITE), Position.of("c1"));
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertTrue(testBoard.hasInsufficientMaterial());
+    }
+
+    @Test
+    void kingAndKnightVersusKingIsInsufficient() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Knight(Color.WHITE), Position.of("b1"));
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertTrue(testBoard.hasInsufficientMaterial());
+    }
+
+    @Test
+    void bishopsOnSameSquareColorAreInsufficient() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Bishop(Color.WHITE), Position.of("c1"));
+        testBoard.place(new Bishop(Color.BLACK), Position.of("f8"));
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertTrue(testBoard.hasInsufficientMaterial());
+    }
+
+    @Test
+    void bishopsOnDifferentSquareColorsAreSufficient() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Bishop(Color.WHITE), Position.of("c1"));
+        testBoard.place(new Bishop(Color.BLACK), Position.of("c8"));
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertFalse(testBoard.hasInsufficientMaterial());
+    }
+
+    @Test
+    void kingAndTwoKnightsVersusKingIsSufficient() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Knight(Color.WHITE), Position.of("b1"));
+        testBoard.place(new Knight(Color.WHITE), Position.of("g1"));
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertFalse(testBoard.hasInsufficientMaterial());
+    }
+
+    @Test
+    void kingAndPawnVersusKingIsSufficient() {
+        Board testBoard = new Board();
+        testBoard.place(new King(Color.WHITE), Position.of("e1"));
+        testBoard.place(new Pawn(Color.WHITE), Position.of("e2"));
+        testBoard.place(new King(Color.BLACK), Position.of("e8"));
+
+        assertFalse(testBoard.hasInsufficientMaterial());
+    }
+
+    @Test
+    void initialBoardHasSufficientMaterial() {
+        assertFalse(board.hasInsufficientMaterial());
+    }
 }

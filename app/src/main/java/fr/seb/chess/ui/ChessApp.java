@@ -20,6 +20,8 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class ChessApp extends Application {
 
@@ -28,6 +30,7 @@ public class ChessApp extends Application {
     private final Game game = new Game();
     private final GridPane grid = new GridPane();
     private final Label statusLabel = new Label();
+    private Position selected;
 
     @Override
     public void start(Stage stage) {
@@ -48,21 +51,32 @@ public class ChessApp extends Application {
 
     private void refresh() {
         grid.getChildren().clear();
+        Set<Position> targets = targets();
+
         for (int rank = 7; rank >= 0; rank--) {
             for (int file = 0; file < 8; file++) {
                 Position position = new Position(file, rank);
-                grid.add(createSquare(position), file, 7 - rank);
+                grid.add(createSquare(position, targets), file, 7 - rank);
             }
         }
         statusLabel.setText(statusText());
     }
 
-    private StackPane createSquare(Position position) {
+    private StackPane createSquare(Position position, Set<Position> targets) {
         StackPane square = new StackPane();
         square.setPrefSize(SQUARE_SIZE, SQUARE_SIZE);
 
         boolean light = (position.file() + position.rank()) % 2 == 1;
-        square.setStyle("-fx-background-color: " + (light ? "#f0d9b5" : "#b58863") + ";");
+
+        String color = light ? "#f0d9b5" : "#b58863";
+        if (position.equals(selected)) {
+            color = "#f6f669";
+        }
+        if (targets.contains(position)) {
+            color = "#cdd26a";
+        }
+
+        square.setStyle("-fx-background-color: " + color + ";");
 
         game.board().pieceAt(position).ifPresent(piece -> {
             Label label = new Label(glyph(piece));
@@ -71,7 +85,7 @@ public class ChessApp extends Application {
         });
 
         square.setOnMouseClicked(event -> onSquareClicked(position));
-        
+
         return square;
     }
 
@@ -98,8 +112,6 @@ public class ChessApp extends Application {
         };
     }
 
-    private Position selected;
-
     private void onSquareClicked(Position clicked) {
         if (selected != null) {
             Optional<Move> move = findMove(selected, clicked);
@@ -112,8 +124,8 @@ public class ChessApp extends Application {
         }
 
        boolean ownPiece = game.board().pieceAt(clicked)
-                .map(piece -> piece.color() == game.currentTurn())
-                .orElse(false);
+            .map(piece -> piece.color() == game.currentTurn())
+            .orElse(false);
         
         selected = ownPiece ? clicked : null;
         refresh();
@@ -123,5 +135,15 @@ public class ChessApp extends Application {
          return game.legalMoves().stream()
             .filter(move -> move.from().equals(from) && move.to().equals(to))
             .findFirst();
+    }
+
+    private Set<Position> targets() {
+        if (selected == null) {
+            return Set.of();
+        }
+        return game.legalMoves().stream()
+            .filter(move -> move.from().equals(selected))
+            .map(Move::to)
+            .collect(Collectors.toSet());
     }
 }
